@@ -349,7 +349,7 @@ export function plainReason(reason: Reason): string {
   return reason.message;
 }
 
-export type Summary = { tone: "allowed" | "held" | "blocked"; title: string; why: string };
+export type Summary = { tone: "allowed" | "held" | "blocked" | "muted"; title: string; why: string };
 
 // The answer first: what happened to the money, and the main reason.
 export function summarise(decision: Decision, status: Status, payee: string): Summary {
@@ -380,6 +380,12 @@ export function summarise(decision: Decision, status: Status, payee: string): Su
       return { tone: "held", title: `You approved ${amount} to ${payee}.`, why: "It will be signed when the agent tries again, within 10 minutes." };
     case "expired":
       return { tone: "held", title: `${amount} to ${payee} was never paid.`, why: "You approved it, but the agent didn't try again within 10 minutes." };
+    case "lapsed":
+      return {
+        tone: "muted",
+        title: `${amount} to ${payee} was never paid.`,
+        why: holds[0] ? `Held because: ${plainReason(holds[0])} No one approved it.` : "It was held and no one approved it.",
+      };
   }
 }
 
@@ -401,6 +407,8 @@ function ownerTitle(status: Status): string {
       return "You approved it";
     case "expired":
       return "Your approval expired";
+    case "lapsed":
+      return "Never approved";
     case "blocked":
       return "Not yours to approve";
     default:
@@ -430,6 +438,8 @@ function Owner({
       return <p>The agent&apos;s next try of this exact payment will be signed. The approval lapses after 10 minutes.</p>;
     case "expired":
       return <p>The agent didn&apos;t retry within 10 minutes, so the approval lapsed unused.</p>;
+    case "lapsed":
+      return <p>No one approved it within an hour, so it was never paid.</p>;
     case "held":
       return (
         <>

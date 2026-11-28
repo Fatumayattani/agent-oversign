@@ -12,7 +12,6 @@ import { ControlPanel } from "./ControlPanel";
 import { plainReason } from "./Flow";
 import { Stamp } from "./Stamp";
 
-const HELD_FOR_MS = 60 * 60 * 1000;
 const SHOW_PAID_FOR_MS = 2 * 60 * 1000;
 
 // The owner's phone: what needs a decision now, the kill switch, and the wallet that
@@ -43,7 +42,7 @@ export function Phone({ session }: { session: Session }) {
     if (decision.payment === null) return false;
     const approval = approvals.get(decision.id);
     const kind = statusOf(decision, approval, now).kind;
-    if (kind === "held") return now - new Date(decision.created_at).getTime() < HELD_FOR_MS;
+    if (kind === "held") return true;
     if (kind === "waiting") return true;
     if (kind === "released") return approval?.used_at ? now - new Date(approval.used_at).getTime() < SHOW_PAID_FOR_MS : false;
     return false;

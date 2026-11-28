@@ -1670,3 +1670,17 @@ button {
     padding-left: 1.1rem;
   }
 }
+
+.row-muted {
+  border-left-color: var(--rule);
+}
+
+.row-muted .row-title {
+  color: var(--ink-soft);
+}
+
+.payments-more {
+  margin-top: 0.75rem;
+  padding: 0;
+  min-height: 0;
+}

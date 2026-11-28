@@ -8,7 +8,7 @@ import { ApproveButton } from "./ApproveButton";
 import { Flow, summarise } from "./Flow";
 import { Stamp } from "./Stamp";
 
-const HELD_FOR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Props = {
   decisions: Decision[];
@@ -25,10 +25,13 @@ type Props = {
 export function Payments({ decisions, approvals, fresh, state, names, now, onApprove }: Props) {
   const [open, setOpen] = useState<string | null>(null);
 
-  const isHeld = (decision: Decision) =>
-    statusOf(decision, approvals.get(decision.id), now).kind === "held" &&
-    now - new Date(decision.created_at).getTime() < HELD_FOR_MS;
-  const ordered = [...decisions.filter(isHeld), ...decisions.filter((decision) => !isHeld(decision))].slice(0, 60);
+  const [showEarlier, setShowEarlier] = useState(false);
+
+  const isHeld = (decision: Decision) => statusOf(decision, approvals.get(decision.id), now).kind === "held";
+  const recent = (decision: Decision) => now - new Date(decision.created_at).getTime() < DAY_MS;
+  const all = [...decisions.filter(isHeld), ...decisions.filter((decision) => !isHeld(decision))];
+  const earlier = all.filter((decision) => !recent(decision)).length;
+  const ordered = (showEarlier ? all : all.filter(recent)).slice(0, 60);
 
   return (
     <section className="payments" aria-labelledby="payments-title">
@@ -92,6 +95,11 @@ export function Payments({ decisions, approvals, fresh, state, names, now, onApp
           );
         })}
       </ol>
+      {earlier > 0 && (
+        <button className="button button-quiet small payments-more" onClick={() => setShowEarlier(!showEarlier)}>
+          {showEarlier ? "Show only the last 24 hours" : `Show ${earlier} earlier ${earlier === 1 ? "payment" : "payments"}`}
+        </button>
+      )}
     </section>
   );
 }
