@@ -1,5 +1,7 @@
 # Agent Oversign
 
+**Solana program (devnet):** [`HU2xH8trPS4uABuiCV48cPpqGjbqNGi8ndWpSwYov8RF`](https://explorer.solana.com/address/HU2xH8trPS4uABuiCV48cPpqGjbqNGi8ndWpSwYov8RF?cluster=devnet)
+
 **A signing firewall for AI agents that pay with x402 on Solana.** The agent never holds its key. Every payment it asks for is decoded, dry-run on Solana and checked against rules the owner wrote, before the key signs anything. Anything unusual waits for the owner's phone.
 
 - Live dashboard: https://agent-oversign.vercel.app
@@ -111,6 +113,53 @@ npm run dev -w apps/dashboard
 **Phone approvals:** open `/approve` in Chrome on Android with a Solana wallet app (Phantom or Solflare on devnet). Approve one held payment, then put the address Oversign logs into `.env` as `OVERSIGN_OWNER_WALLET` and restart. From then on, only that wallet's signatures count. Try it with `npm run demo:phone`.
 
 **Benchmark:** stop the demo servers, run `npm start -w apps/oversign` on its own, then `npm run benchmark`. It spends about $10 of devnet USDC from the agent wallet.
+
+## On-chain program
+
+Oversign's guardrails also live on Solana, in an Anchor program written in Rust (`onchain/programs/oversign`).
+
+| | Devnet address |
+|---|---|
+| Program | [`HU2xH8trPS4uABuiCV48cPpqGjbqNGi8ndWpSwYov8RF`](https://explorer.solana.com/address/HU2xH8trPS4uABuiCV48cPpqGjbqNGi8ndWpSwYov8RF?cluster=devnet) |
+| Agent record (PDA) | [`HSWGH1Q2pLmcE8hRad74deBvceUZoynCV5iwB1YNt9ZH`](https://explorer.solana.com/address/HSWGH1Q2pLmcE8hRad74deBvceUZoynCV5iwB1YNt9ZH?cluster=devnet) |
+| Agent | `9id5tEaz9MYnnuNUPnoWqcBmcbre3zghZBkVkMFKh2MH` |
+| Attestor | `FgMfNDJFsWerGKAkY9F2h23quFzzS24pqSRw4zDZV1qN` |
+
+Each agent gets one record, at the PDA `["agent", agent]`. It holds:
+
+- **Owner kill switch.** Only the owner's wallet can freeze or unfreeze the agent. Oversign reads this flag before every signature. A frozen agent signs nothing, and if the chain can't be read, nothing is signed either.
+- **Policy fingerprint.** The SHA-256 of the active policy, set by the owner. Anyone can check that the policy Oversign runs is the one the owner committed to.
+- **Decision log.** Every decision's record hash and verdict (allow, review or block) is written by the attestor in the same transaction as the memo anchor. The program refuses to record an allow while the agent is frozen.
+
+| Instruction | Signer | What it does |
+|---|---|---|
+| `initialize_agent` | owner | Creates the agent record with the attestor and policy fingerprint |
+| `set_frozen` | owner | Flips the kill switch |
+| `update_policy` | owner | Commits a new policy fingerprint |
+| `record_decision` | attestor | Appends a decision hash and verdict, counts decisions |
+
+### Use it
+
+```bash
+npm run program:init       # register the agent (once)
+npm run program:status     # owner, attestor, policy match, frozen, decision count
+npm run program:freeze     # owner kill switch on
+npm run program:unfreeze   # and off
+```
+
+### Build and deploy it yourself
+
+Needs the Solana CLI and Anchor 1.1.2.
+
+```bash
+cd onchain
+anchor build
+anchor keys sync
+anchor build
+anchor deploy --provider.cluster devnet
+```
+
+Then set `OVERSIGN_PROGRAM_ID` in `.env` to the new program ID and run `npm run program:init`.
 
 ## Security model
 

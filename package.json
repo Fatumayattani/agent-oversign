@@ -23,7 +23,12 @@
     "demo": "npm run oversign:demo -w packages/attack-lab",
     "verify": "npm run verify -w apps/oversign",
     "demo:phone": "npm run phone:demo -w packages/attack-lab",
-    "benchmark": "npm run benchmark -w packages/attack-lab"
+    "benchmark": "npm run benchmark -w packages/attack-lab",
+    "program:init": "npm run program -w apps/oversign -- init",
+    "program:status": "npm run program -w apps/oversign -- status",
+    "program:freeze": "npm run program -w apps/oversign -- freeze",
+    "program:unfreeze": "npm run program -w apps/oversign -- unfreeze",
+    "program:fund": "npm run program -w apps/oversign -- fund"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

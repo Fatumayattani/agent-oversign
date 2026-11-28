@@ -14,6 +14,7 @@ import {
   type LoadedPolicy,
 } from "@agent-oversign/core";
 import { anchorRecordHash } from "./anchor.js";
+import { PROGRAM_ID, VERDICT, readOnchainState } from "./program.js";
 import { buildEvidence } from "./evidence.js";
 import { RPC_URL } from "./config.js";
 import { buildBody, signBody, type DecisionRecord } from "./records.js";
@@ -37,6 +38,14 @@ export class OversignRefusal extends Error {
 // a signature is through this signer, which checks the exact bytes first.
 // The agent never holds the key, so it cannot skip this step. If Supabase cannot be
 // reached, a read or write throws and nothing is signed: it fails closed.
+// The owner's on-chain kill switch. If the program is configured but the chain can't
+// be read, this throws and nothing is signed.
+async function frozenOnchain(agent: KeyPairSigner["address"]): Promise<boolean> {
+  if (!PROGRAM_ID) return false;
+  const state = await readOnchainState(agent);
+  return state?.frozen ?? false;
+}
+
 export function createGuardedSigner(
   agent: KeyPairSigner,
   attestor: KeyPairSigner,
@@ -64,7 +73,7 @@ export function createGuardedSigner(
           agent: agent.address,
           requestKey: context.requestKey,
           history: await loadHistory(agent.address),
-          frozen: await isFrozen(agent.address),
+          frozen: (await isFrozen(agent.address)) || (await frozenOnchain(agent.address)),
         });
         const evidence = buildEvidence(staticEffects, simulated, {
           decodeMs: Math.round(decodedAt - started),
@@ -86,7 +95,7 @@ export function createGuardedSigner(
         await appendDecision(record, evidence);
         context.outcome = { record, evaluation, signed };
 
-        anchorRecordHash(attestor, record.recordHash)
+        anchorRecordHash(attestor, record.recordHash, { agent: agent.address, verdict: VERDICT[record.decision] })
           .then((signature) => updateDecision(record.id, { anchorTransaction: signature }))
           .catch((error: Error) => console.error(`Anchoring ${record.id} failed: ${error.message}`));
 
