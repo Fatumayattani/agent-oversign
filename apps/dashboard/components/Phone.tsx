@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { ago, requestLabel, short, statusOf, toUsd, usd } from "@/lib/format";
+import { ago, explorerTx, requestLabel, short, statusOf, toUsd, usd } from "@/lib/format";
+import type { Decision } from "@/lib/types";
 import { supabase } from "@/lib/supabase";
 import { useOwnerData } from "@/lib/useOwnerData";
 import { lastWallet } from "@/lib/mwa";
 import { ApproveButton } from "./ApproveButton";
 import { ControlPanel } from "./ControlPanel";
+import { plainReason } from "./Flow";
 import { Stamp } from "./Stamp";
 
 const HELD_FOR_MS = 60 * 60 * 1000;
+const SHOW_PAID_FOR_MS = 2 * 60 * 1000;
 
 // The owner's phone: what needs a decision now, the kill switch, and the wallet that
 // signs approvals. Built for Chrome on Android, where Mobile Wallet Adapter opens the
@@ -34,12 +37,31 @@ export function Phone({ session }: { session: Session }) {
     [state?.policy],
   );
 
-  const held = decisions.filter(
-    (decision) =>
-      statusOf(decision, approvals.get(decision.id), now).kind === "held" &&
-      decision.payment !== null &&
-      now - new Date(decision.created_at).getTime() < HELD_FOR_MS,
-  );
+  // Cards for payments that need the owner, plus ones just approved, so an approval
+  // stays on screen and turns green instead of vanishing.
+  const cards = decisions.filter((decision) => {
+    if (decision.payment === null) return false;
+    const approval = approvals.get(decision.id);
+    const kind = statusOf(decision, approval, now).kind;
+    if (kind === "held") return now - new Date(decision.created_at).getTime() < HELD_FOR_MS;
+    if (kind === "waiting") return true;
+    if (kind === "released") return approval?.used_at ? now - new Date(approval.used_at).getTime() < SHOW_PAID_FOR_MS : false;
+    return false;
+  });
+  const held = cards.filter((decision) => statusOf(decision, approvals.get(decision.id), now).kind === "held");
+
+  // The agent's retry that used an approval, for its payment link.
+  const retryFor = (decision: Decision) => {
+    const approval = approvals.get(decision.id);
+    if (!approval) return undefined;
+    return decisions.find(
+      (item) =>
+        item.approved_by_owner &&
+        item.request_key === decision.request_key &&
+        item.payment?.amount === decision.payment?.amount &&
+        new Date(item.created_at).getTime() >= new Date(approval.approved_at).getTime(),
+    );
+  };
   const recent = decisions.slice(0, 6);
 
   return (
@@ -68,26 +90,49 @@ export function Phone({ session }: { session: Session }) {
                   ? "One payment needs you."
                   : `${held.length} payments need you.`}
             </h1>
-            {held.length === 0 && (
+            {cards.length === 0 && (
               <p className="quiet">Held payments appear here the moment Oversign holds one. Your phone buzzes when it does.</p>
             )}
             <ul className="phone-cards">
-              {held.map((decision) => {
+              {cards.map((decision) => {
                 const payee = decision.payment?.payee ?? "";
+                const kind = statusOf(decision, approvals.get(decision.id), now).kind;
+                const retry = retryFor(decision);
                 return (
-                  <li key={decision.id} className="phone-card">
+                  <li key={decision.id} className={`phone-card ${kind === "held" ? "" : "phone-card-approved"}`}>
                     <p className="phone-amount">{usd(toUsd(decision.payment?.amount))}</p>
                     <p>
                       To <strong>{names.get(payee) ?? short(payee, 6, 6)}</strong> for{" "}
                       <span className="mono">{requestLabel(decision.url).path}</span>
                     </p>
-                    <ul className="phone-reasons">
-                      {decision.reasons.map((reason) => (
-                        <li key={reason.code}>{reason.message}</li>
-                      ))}
-                    </ul>
-                    <p className="quiet small">Asked {ago(decision.created_at, now)}. Covers one retry within 10 minutes.</p>
-                    <ApproveButton decision={decision} onApprove={approve} large />
+                    {kind === "held" ? (
+                      <>
+                        <ul className="phone-reasons">
+                          {decision.reasons.map((reason) => (
+                            <li key={reason.code}>{plainReason(reason)}</li>
+                          ))}
+                        </ul>
+                        <p className="quiet small">Asked {ago(decision.created_at, now)}. Covers one retry within 10 minutes.</p>
+                        <ApproveButton decision={decision} onApprove={approve} large />
+                      </>
+                    ) : kind === "waiting" ? (
+                      <div className="phone-status">
+                        <span className="stamp stamp-allowed stamp-press">Approved</span>
+                        <p>Signed by your wallet. Waiting for the agent to try again.</p>
+                      </div>
+                    ) : (
+                      <div className="phone-status">
+                        <span className="stamp stamp-allowed stamp-press">Approved and paid</span>
+                        <p>
+                          The agent&apos;s retry was signed once.{" "}
+                          {retry?.settlement_transaction && (
+                            <a href={explorerTx(retry.settlement_transaction)} target="_blank" rel="noreferrer">
+                              See the payment
+                            </a>
+                          )}
+                        </p>
+                      </div>
+                    )}
                   </li>
                 );
               })}

@@ -1406,3 +1406,267 @@ button {
 .phone .control {
   padding: 1.25rem;
 }
+
+/* Simplified dashboard: one band, one list */
+
+.shell-simple {
+  max-width: 60rem;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1.1rem 1.5rem;
+  background: var(--sheet);
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+}
+
+.band-frozen {
+  background: var(--block-tint);
+  border-color: var(--block);
+}
+
+.band-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.band-title {
+  margin: 0;
+  font-size: var(--step-1);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.band-frozen .band-title {
+  color: var(--block);
+}
+
+.band-spend {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+}
+
+.band-spend strong {
+  color: var(--ink);
+}
+
+.band-rules {
+  margin-top: 0.4rem;
+  font-size: var(--step--1);
+}
+
+.band-rules summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-soft);
+  width: fit-content;
+}
+
+.band-rules[open] .spend {
+  margin-top: 1rem;
+  max-width: 30rem;
+}
+
+.band-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.band .seal-void {
+  font-size: 0.85rem;
+  padding: 0.05rem 0.4rem 0.1rem;
+  border-width: 2px;
+}
+
+.payments .section-title {
+  margin-bottom: 0.75rem;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.row + .row {
+  border-top: 1px solid var(--rule);
+}
+
+.row {
+  border-left: 4px solid transparent;
+}
+
+.row-held {
+  border-left-color: var(--held);
+}
+
+.row-blocked {
+  border-left-color: var(--block);
+}
+
+.row-allowed {
+  border-left-color: var(--allow);
+}
+
+.row-needs {
+  background: var(--held-tint);
+}
+
+.row-main {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 10.5rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-main:hover {
+  background: color-mix(in srgb, var(--paper) 50%, transparent);
+}
+
+.row-main:focus-visible {
+  outline-offset: -2px;
+}
+
+.row-text {
+  display: grid;
+  min-width: 0;
+}
+
+.row-title {
+  font-weight: 650;
+}
+
+.row-allowed .row-title {
+  color: var(--ink);
+}
+
+.row-held .row-title {
+  color: var(--held);
+}
+
+.row-blocked .row-title {
+  color: var(--block);
+}
+
+.row-why {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.row-time,
+.row-toggle {
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.row-toggle {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.row-action {
+  padding: 0 1.1rem 1rem 12.6rem;
+}
+
+.row-action .approve-elsewhere {
+  max-width: none;
+}
+
+.row-detail {
+  padding: 0.5rem 1.5rem 1.5rem 12.6rem;
+}
+
+.row-fresh {
+  animation: arrive 2.6s ease-out both;
+}
+
+.flow-embedded {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.flow-embedded .stepper {
+  margin-top: 0.25rem;
+}
+
+/* Phone: approved cards turn green and stay */
+
+.phone-card-approved {
+  background: var(--allow-tint);
+  border-color: color-mix(in srgb, var(--allow) 35%, transparent);
+}
+
+.phone-card-approved .phone-amount {
+  color: var(--allow);
+}
+
+.phone-status {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: 0.4rem;
+}
+
+.phone-status .stamp {
+  font-size: var(--step-1);
+  padding: 0.15rem 0.75rem 0.2rem;
+  border-width: 3px;
+}
+
+@media (max-width: 760px) {
+  .band {
+    flex-wrap: wrap;
+  }
+
+  .band-actions {
+    width: 100%;
+  }
+
+  .row-main {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "stamp time"
+      "text text"
+      "toggle toggle";
+    row-gap: 0.4rem;
+  }
+
+  .row-stamp {
+    grid-area: stamp;
+  }
+
+  .row-text {
+    grid-area: text;
+  }
+
+  .row-time {
+    grid-area: time;
+  }
+
+  .row-toggle {
+    grid-area: toggle;
+  }
+
+  .row-action,
+  .row-detail {
+    padding-left: 1.1rem;
+  }
+}
