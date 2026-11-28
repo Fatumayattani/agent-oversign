@@ -6,11 +6,13 @@
   "scripts": {
     "start": "tsx src/server.ts",
     "verify": "tsx src/verify.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "program": "tsx src/program-cli.ts"
   },
   "dependencies": {
     "@agent-oversign/core": "*",
-    "@supabase/supabase-js": "^2.119.2"
+    "@supabase/supabase-js": "^2.119.2",
+    "@solana-program/system": "^0.14.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6"

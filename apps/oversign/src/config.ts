@@ -35,7 +35,7 @@ export const OWNER_WALLET = process.env.OVERSIGN_OWNER_WALLET?.trim() || undefin
 export const SUPABASE_URL = () => requireEnv("SUPABASE_URL", "Copy it from your Supabase project.");
 export const SUPABASE_SECRET_KEY = () => requireEnv("SUPABASE_SECRET_KEY", "Copy it from Project Settings, API Keys.");
 
-export async function loadSigner(role: "agent" | "attestor"): Promise<KeyPairSigner> {
+export async function loadSigner(role: "agent" | "attestor" | "owner"): Promise<KeyPairSigner> {
   const secret = JSON.parse(readFileSync(`${ROOT}.keys/${role}.json`, "utf8")) as number[];
   return createKeyPairSignerFromBytes(Uint8Array.from(secret));
 }

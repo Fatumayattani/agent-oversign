@@ -11,3 +11,5 @@ data/
 .env*.local
 next-env.d.ts
 *.tsbuildinfo
+onchain/target/
+onchain/.anchor/

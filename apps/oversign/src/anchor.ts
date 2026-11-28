@@ -9,19 +9,39 @@ import {
   setTransactionMessageFeePayerSigner,
   setTransactionMessageLifetimeUsingBlockhash,
   signTransactionMessageWithSigners,
+  type Address,
   type KeyPairSigner,
   type Signature,
 } from "@solana/kit";
 import { MEMO_PROGRAM } from "@agent-oversign/core";
 import { RPC_URL } from "./config.js";
+import { PROGRAM_ID, readOnchainState, recordDecisionInstruction } from "./program.js";
 
 const rpc = createSolanaRpc(RPC_URL);
 export const ANCHOR_PREFIX = "oversign:v1:";
 
+// Whether this agent is registered in the Oversign program, checked once.
+const registered = new Map<string, Promise<boolean>>();
+function isRegistered(agent: Address): Promise<boolean> {
+  if (!PROGRAM_ID) return Promise.resolve(false);
+  if (!registered.has(agent)) registered.set(agent, readOnchainState(agent).then((state) => state !== undefined));
+  return registered.get(agent)!;
+}
+
 // Writes the record hash to Solana in a memo signed by the attestor. Once confirmed,
-// the record cannot be changed without the change being visible.
-export async function anchorRecordHash(attestor: KeyPairSigner, recordHash: string): Promise<string> {
+// the record cannot be changed without the change being visible. When the agent is
+// registered in the Oversign program, the same transaction also records the decision
+// in the program's log.
+export async function anchorRecordHash(
+  attestor: KeyPairSigner,
+  recordHash: string,
+  decision?: { agent: Address; verdict: number },
+): Promise<string> {
   const { value: blockhash } = await rpc.getLatestBlockhash().send();
+  const programInstruction =
+    decision && (await isRegistered(decision.agent))
+      ? await recordDecisionInstruction(attestor, decision.agent, recordHash, decision.verdict)
+      : undefined;
   const message = pipe(
     createTransactionMessage({ version: 0 }),
     (m) => setTransactionMessageFeePayerSigner(attestor, m),
@@ -31,6 +51,7 @@ export async function anchorRecordHash(attestor: KeyPairSigner, recordHash: stri
         { programAddress: address(MEMO_PROGRAM), data: new TextEncoder().encode(`${ANCHOR_PREFIX}${recordHash}`) },
         m,
       ),
+    (m) => (programInstruction ? appendTransactionMessageInstruction(programInstruction, m) : m),
   );
   const signed = await signTransactionMessageWithSigners(message);
   const signature = getSignatureFromTransaction(signed);
