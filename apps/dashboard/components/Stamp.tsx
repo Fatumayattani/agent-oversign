@@ -8,6 +8,7 @@ const tone: Record<Status["kind"], string> = {
   held: "stamp-held",
   waiting: "stamp-held",
   expired: "stamp-muted",
+  lapsed: "stamp-muted",
 };
 
 export function Stamp({ status, fresh = false }: { status: Status; fresh?: boolean }) {

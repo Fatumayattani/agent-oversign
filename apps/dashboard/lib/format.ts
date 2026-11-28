@@ -48,13 +48,22 @@ export type Status =
   | { kind: "held"; label: "Held for you" }
   | { kind: "waiting"; label: "Approved, waiting for retry" }
   | { kind: "released"; label: "Approved and paid" }
-  | { kind: "expired"; label: "Approval expired" };
+  | { kind: "expired"; label: "Approval expired" }
+  | { kind: "lapsed"; label: "Not approved" };
+
+// A held payment nobody approved within an hour is treated as closed: the agent has
+// long since moved on, so it no longer asks for a decision.
+export const HELD_FOR_MS = 60 * 60 * 1000;
 
 export function statusOf(decision: Decision, approval: Approval | undefined, now: number): Status {
   if (decision.decision === "ALLOW") return { kind: "allowed", label: "Allowed" };
   if (decision.decision === "BLOCK") return { kind: "blocked", label: "Blocked" };
   if (decision.approved_by_owner) return { kind: "approved", label: "Approved by you" };
-  if (!approval) return { kind: "held", label: "Held for you" };
+  if (!approval) {
+    return now - new Date(decision.created_at).getTime() < HELD_FOR_MS
+      ? { kind: "held", label: "Held for you" }
+      : { kind: "lapsed", label: "Not approved" };
+  }
   if (approval.used_at) return { kind: "released", label: "Approved and paid" };
   if (now - new Date(approval.approved_at).getTime() > APPROVAL_TTL_MS) {
     return { kind: "expired", label: "Approval expired" };

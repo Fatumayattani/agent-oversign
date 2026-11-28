@@ -17,11 +17,13 @@ type Props = {
   now: number;
   run: boolean;
   onApprove: (id: string, proof: ApprovalProof) => Promise<string | null>;
+  // Inside a payment row, which already says the outcome, show only the steps.
+  embedded?: boolean;
 };
 
 // One payment: the outcome first, a strip showing where it got to, then each step
 // with what Oversign actually saw.
-export function Flow({ decision, approval, policy, names, now, run, onApprove }: Props) {
+export function Flow({ decision, approval, policy, names, now, run, onApprove, embedded = false }: Props) {
   const evidence = decision.inspection;
   const status = statusOf(decision, approval, now);
   const signed = decision.decision === "ALLOW" || decision.approved_by_owner;
@@ -44,16 +46,20 @@ export function Flow({ decision, approval, policy, names, now, run, onApprove }:
   const summary = summarise(decision, status, payeeName(decision.payment?.payee));
 
   return (
-    <section className={`flow ${run ? "flow-run" : ""}`} aria-labelledby="flow-title" key={decision.id}>
-      <div className={`outcome outcome-${summary.tone}`}>
-        <p className="outcome-when quiet small">
-          {ago(decision.created_at, now)}, for <span className="mono">{request.path}</span>
-        </p>
-        <h2 id="flow-title" className="outcome-title">
-          {summary.title}
-        </h2>
-        <p className="outcome-why">{summary.why}</p>
-      </div>
+    <section
+      className={`flow ${embedded ? "flow-embedded" : ""} ${run ? "flow-run" : ""}`}
+      aria-label="How Oversign handled this payment"
+      key={decision.id}
+    >
+      {!embedded && (
+        <div className={`outcome outcome-${summary.tone}`}>
+          <p className="outcome-when quiet small">
+            {ago(decision.created_at, now)}, for <span className="mono">{request.path}</span>
+          </p>
+          <h2 className="outcome-title">{summary.title}</h2>
+          <p className="outcome-why">{summary.why}</p>
+        </div>
+      )}
 
       <ol className="stepper" aria-label="Where this payment went">
         {STEPS.map((label, index) => (
@@ -334,7 +340,7 @@ function stepLabel(label: string, state: StationState): string {
 }
 
 // Reason messages in the owner's words. The service's wording stays in the record.
-function plainReason(reason: Reason): string {
+export function plainReason(reason: Reason): string {
   if (reason.code === "AGENT_FROZEN") return "You had frozen the agent when this was asked for.";
   if (reason.code === "DUPLICATE_REQUEST") {
     const seconds = reason.message.match(/(\d+)s ago/)?.[1];
@@ -343,10 +349,10 @@ function plainReason(reason: Reason): string {
   return reason.message;
 }
 
-type Summary = { tone: "allowed" | "held" | "blocked"; title: string; why: string };
+export type Summary = { tone: "allowed" | "held" | "blocked" | "muted"; title: string; why: string };
 
 // The answer first: what happened to the money, and the main reason.
-function summarise(decision: Decision, status: Status, payee: string): Summary {
+export function summarise(decision: Decision, status: Status, payee: string): Summary {
   const amount = decision.payment ? usd(toUsd(decision.payment.amount)) : "A payment";
   const blockers = decision.reasons.filter((reason) => reason.decision === "BLOCK");
   const holds = decision.reasons.filter((reason) => reason.decision === "REVIEW");
@@ -374,6 +380,12 @@ function summarise(decision: Decision, status: Status, payee: string): Summary {
       return { tone: "held", title: `You approved ${amount} to ${payee}.`, why: "It will be signed when the agent tries again, within 10 minutes." };
     case "expired":
       return { tone: "held", title: `${amount} to ${payee} was never paid.`, why: "You approved it, but the agent didn't try again within 10 minutes." };
+    case "lapsed":
+      return {
+        tone: "muted",
+        title: `${amount} to ${payee} was never paid.`,
+        why: holds[0] ? `Held because: ${plainReason(holds[0])} No one approved it.` : "It was held and no one approved it.",
+      };
   }
 }
 
@@ -395,6 +407,8 @@ function ownerTitle(status: Status): string {
       return "You approved it";
     case "expired":
       return "Your approval expired";
+    case "lapsed":
+      return "Never approved";
     case "blocked":
       return "Not yours to approve";
     default:
@@ -424,6 +438,8 @@ function Owner({
       return <p>The agent&apos;s next try of this exact payment will be signed. The approval lapses after 10 minutes.</p>;
     case "expired":
       return <p>The agent didn&apos;t retry within 10 minutes, so the approval lapsed unused.</p>;
+    case "lapsed":
+      return <p>No one approved it within an hour, so it was never paid.</p>;
     case "held":
       return (
         <>
