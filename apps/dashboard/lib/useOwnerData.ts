@@ -126,7 +126,7 @@ export function useOwnerData(email: string, onNewDecision?: (decision: Decision)
         signature: proof.signature,
         signed_message: proof.signedMessage,
       });
-      if (error) return "That payment can't be approved. Only held payments can be, and only once.";
+      if (error) return `Supabase didn't save the approval: ${error.message}`;
       setApprovals((current) =>
         new Map(current).set(id, { decision_id: id, approved_at: new Date().toISOString(), approved_by: email, used_at: null }),
       );
