@@ -5,6 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useOwnerData } from "@/lib/useOwnerData";
 import { Payments } from "./Payments";
+import { Proof } from "./Proof";
 import { StatusBand } from "./StatusBand";
 
 export function Dashboard({ session }: { session: Session }) {
@@ -45,6 +46,7 @@ export function Dashboard({ session }: { session: Session }) {
       {load === "ready" && state && (
         <main className="desk">
           <StatusBand state={state} payments={payments} onFreeze={freeze} />
+          <Proof />
           <Payments
             decisions={decisions}
             approvals={approvals}

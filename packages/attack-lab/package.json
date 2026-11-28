@@ -21,7 +21,8 @@
     "attack:limits-off:server": "tsx src/attacks/limits-off-server.ts",
     "attack:limits-off": "tsx src/attacks/limits-off-agent.ts",
     "oversign:demo": "tsx src/oversign-demo.ts",
-    "phone:demo": "tsx src/phone-demo.ts"
+    "phone:demo": "tsx src/phone-demo.ts",
+    "benchmark": "tsx src/benchmark.ts"
   },
   "dependencies": {
     "@solana/kit": "^8.6.0",
@@ -31,7 +32,9 @@
     "@x402/express": "^2.32.0",
     "@x402/fetch": "^2.32.0",
     "@x402/svm": "^2.32.0",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "@agent-oversign/core": "*",
+    "@solana-program/token": "^0.16.1"
   },
   "devDependencies": {
     "@types/express": "^5.0.6"

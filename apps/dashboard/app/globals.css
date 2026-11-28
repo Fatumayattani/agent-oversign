@@ -1684,3 +1684,82 @@ button {
   padding: 0;
   min-height: 0;
 }
+
+/* The benchmark headline */
+
+.proof {
+  padding: 1.25rem 1.5rem;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.proof-title {
+  margin: 0;
+  font-size: var(--step-2);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.proof .proof-lost {
+  color: #f2a39c;
+}
+
+.proof .proof-kept {
+  color: #8fd8c3;
+}
+
+.proof-details {
+  margin-top: 0.75rem;
+  font-size: var(--step--1);
+}
+
+.proof-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--sheet) 75%, transparent);
+  width: fit-content;
+}
+
+.proof-table {
+  width: 100%;
+  margin: 1rem 0 0.75rem;
+  border-collapse: collapse;
+}
+
+.proof-table th,
+.proof-table td {
+  padding: 0.6rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid color-mix(in srgb, var(--sheet) 18%, transparent);
+}
+
+.proof-table thead th {
+  border-top: 0;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--sheet) 70%, transparent);
+}
+
+.proof-table td {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.proof-name {
+  display: block;
+  font-weight: 650;
+}
+
+.proof-what {
+  display: block;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--sheet) 70%, transparent);
+}
+
+.proof .quiet {
+  color: color-mix(in srgb, var(--sheet) 65%, transparent);
+  margin: 0;
+}
